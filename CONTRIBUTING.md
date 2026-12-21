@@ -9,7 +9,7 @@ Use Python 3.11 or later for development. Blender supplies NumPy and mathutils f
 ```sh
 python3 -m unittest discover -s tests -v
 python3 scripts/package.py
-python3 -m zipfile -t dist/asset_contracts-0.2.0.zip
+python3 -m zipfile -t dist/3dLint-0.3.0.zip
 ```
 
 If Ruff is installed, run `ruff check .` and `ruff format --check .`. GitHub Actions exercises the portable tests and archive check.

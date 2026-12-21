@@ -11,13 +11,15 @@ import bpy
 
 def install():
     root = Path(__file__).resolve().parents[1]
-    package = root / "asset_contracts"
+    package = root / "lint3d"
     target = Path(bpy.utils.user_resource("SCRIPTS", path="startup", create=True))
     dest = target / package.name
-    if dest.exists() or package.name in sys.modules:
+    if (target / "asset_contracts").exists() or "asset_contracts" in sys.modules:
         raise RuntimeError(
-            "Asset Contracts is already present. Remove the earlier installation first."
+            "Remove the previous Asset Contracts installation before installing 3dLint"
         )
+    if dest.exists() or package.name in sys.modules:
+        raise RuntimeError("3dLint is already present. Remove the earlier installation first.")
     dest.mkdir()
     try:
         for source in sorted(package.glob("*.py")):
@@ -28,7 +30,7 @@ def install():
             importlib.invalidate_caches()
             module = importlib.import_module(package.name)
             if Path(module.__file__).resolve().parent != dest.resolve():
-                raise RuntimeError("Another copy of Asset Contracts is on the Python path")
+                raise RuntimeError("Another copy of 3dLint is on the Python path")
             module.register()
         finally:
             sys.path.remove(str(target))
@@ -39,4 +41,4 @@ def install():
 
 
 if __name__ == "__main__":
-    print("Installed Asset Contracts in", install())
+    print("Installed 3dLint in", install())

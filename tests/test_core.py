@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from asset_contracts.core import closure, diff, issue, links, parse, report
+from lint3d.core import closure, diff, issue, links, parse, report
 
 
 def spec(key="A", **kw):

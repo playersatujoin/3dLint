@@ -265,8 +265,8 @@ def flush():
 
 
 class AC_OT_check(bpy.types.Operator):
-    bl_idname = "asset_contracts.check"
-    bl_label = "Validate Asset Contracts"
+    bl_idname = "lint3d.check"
+    bl_label = "Validate 3dLint"
     bl_description = "Check selected objects plus dependencies or the current scene"
     scene_wide: bpy.props.BoolProperty(default=False)
     motion: bpy.props.BoolProperty(default=False)
@@ -285,7 +285,7 @@ class AC_OT_check(bpy.types.Operator):
 
 
 class AC_OT_start(bpy.types.Operator):
-    bl_idname = "asset_contracts.start"
+    bl_idname = "lint3d.start"
     bl_label = "Add Basic Contract"
     bl_options = {"REGISTER", "UNDO"}
     bl_description = "Add a minimal editable contract to the active object"
@@ -307,7 +307,7 @@ class AC_OT_start(bpy.types.Operator):
 
 
 class AC_OT_snap(bpy.types.Operator):
-    bl_idname = "asset_contracts.snap"
+    bl_idname = "lint3d.snap"
     bl_label = "Snap to Socket"
     bl_description = "Align active object to its declared host once, retaining its scale"
     bl_options = {"REGISTER", "UNDO"}
@@ -326,7 +326,7 @@ class AC_OT_snap(bpy.types.Operator):
 
 
 class AC_OT_select(bpy.types.Operator):
-    bl_idname = "asset_contracts.select_issue"
+    bl_idname = "lint3d.select_issue"
     bl_label = "Select Finding"
     bl_description = "Select the affected objects. Repeat to step through sample locations"
     row_index: bpy.props.IntProperty()
@@ -370,7 +370,7 @@ class AC_OT_select(bpy.types.Operator):
 
 
 class AC_OT_page(bpy.types.Operator):
-    bl_idname = "asset_contracts.page"
+    bl_idname = "lint3d.page"
     bl_label = "Change Page"
     number: bpy.props.IntProperty(min=0)
 
@@ -380,7 +380,7 @@ class AC_OT_page(bpy.types.Operator):
 
 
 class AC_OT_whole(bpy.types.Operator):
-    bl_idname = "asset_contracts.whole"
+    bl_idname = "lint3d.whole"
     bl_label = "Show Last Scene Scan"
 
     def execute(self, context):
@@ -390,7 +390,7 @@ class AC_OT_whole(bpy.types.Operator):
 
 
 class AC_OT_copy(bpy.types.Operator):
-    bl_idname = "asset_contracts.copy"
+    bl_idname = "lint3d.copy"
     bl_label = "Copy JSON Report"
 
     def execute(self, context):
@@ -446,19 +446,17 @@ def filtered(wm, r):
 
 
 class AC_PT_main(bpy.types.Panel):
-    bl_label = "Asset Contracts"
+    bl_label = "3dLint"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "Contracts"
+    bl_category = "3dLint"
 
     def draw(self, context):
         ui = self.layout
         wm = context.window_manager
         row = ui.row(align=True)
-        row.operator(
-            "asset_contracts.check", text="Scan All", icon="FILE_REFRESH"
-        ).scene_wide = True
-        row.operator("asset_contracts.check", text="Selection")
+        row.operator("lint3d.check", text="Scan All", icon="FILE_REFRESH").scene_wide = True
+        row.operator("lint3d.check", text="Selection")
         ui.prop(wm, "ac_hud", text="Show results in 3D View")
         if _progress:
             phase, n, total = _progress
@@ -476,20 +474,16 @@ class AC_PT_main(bpy.types.Panel):
             missing = sum(d["code"] == "NO_CONTRACT" for d in r["issues"])
             ui.label(text=f"{counts['UNTESTED'] - missing} incomplete   {missing} untagged")
             if _whole and _whole is not r:
-                ui.operator("asset_contracts.whole")
+                ui.operator("lint3d.whole")
             ui.prop(wm, "ac_filter", text="")
             ui.prop(wm, "ac_query", text="", icon="VIEWZOOM")
             indices = filtered(wm, r)
             pages = max(1, (len(indices) + _PAGE_SIZE - 1) // _PAGE_SIZE)
             page = min(wm.ac_page, pages - 1)
             row = ui.row(align=True)
-            row.operator("asset_contracts.page", text="", icon="TRIA_LEFT").number = (
-                page - 1
-            ) % pages
+            row.operator("lint3d.page", text="", icon="TRIA_LEFT").number = (page - 1) % pages
             row.label(text=f"{len(indices)} groups · {page + 1}/{pages}")
-            row.operator("asset_contracts.page", text="", icon="TRIA_RIGHT").number = (
-                page + 1
-            ) % pages
+            row.operator("lint3d.page", text="", icon="TRIA_RIGHT").number = (page + 1) % pages
             for n in indices[page * _PAGE_SIZE : (page + 1) * _PAGE_SIZE]:
                 d = r["issues"][n]
                 box = ui.box()
@@ -509,22 +503,18 @@ class AC_PT_main(bpy.types.Panel):
                 if "frame" in d:
                     box.label(text=f"Frame {d['frame']}")
                 row = box.row(align=True)
-                op = row.operator(
-                    "asset_contracts.select_issue", text="Select", icon="RESTRICT_SELECT_OFF"
-                )
+                op = row.operator("lint3d.select_issue", text="Select", icon="RESTRICT_SELECT_OFF")
                 op.row_index = n
                 if d.get("examples"):
-                    op = row.operator(
-                        "asset_contracts.select_issue", text="Locate", icon="VIEWZOOM"
-                    )
+                    op = row.operator("lint3d.select_issue", text="Locate", icon="VIEWZOOM")
                     op.row_index = n
                     op.zoom = True
-            ui.operator("asset_contracts.copy", icon="COPYDOWN")
+            ui.operator("lint3d.copy", icon="COPYDOWN")
         ui.separator()
-        ui.operator("asset_contracts.check", text="Sample Motion · Selection").motion = True
+        ui.operator("lint3d.check", text="Sample Motion · Selection").motion = True
         row = ui.row(align=True)
-        row.operator("asset_contracts.start", text="Add Contract")
-        row.operator("asset_contracts.snap", text="Snap to Socket")
+        row.operator("lint3d.start", text="Add Contract")
+        row.operator("lint3d.snap", text="Snap to Socket")
 
 
 def draw_summary():
@@ -542,17 +532,17 @@ def draw_summary():
     if _progress:
         stage, n, total = _progress
         lines = [
-            f"Asset Contracts   /   {stage}",
+            f"3dLint   /   {stage}",
             f"{n} of {total}   ·   {round(100 * n / max(1, total))}%",
         ]
     elif _last:
         c = _last["counts"]
         pending = " · updating" if _pending else ""
         lines = [
-            f"Asset Contracts   /   {len(_last['assets'])} assets{pending}",
+            f"3dLint   /   {len(_last['assets'])} assets{pending}",
             f"{c['ERROR']} errors    {c['WARNING']} warnings",
             f"{c['UNTESTED'] - _last['untagged']} incomplete    {_last['untagged']} untagged",
-            "N  /  Contracts   ·   Review findings",
+            "N  /  3dLint   ·   Review findings",
         ]
         if _marker:
             item = _last["issues"][_marker[0]]

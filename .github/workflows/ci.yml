@@ -14,4 +14,4 @@ jobs:
           python-version: "3.11"
       - run: python -m unittest discover -s tests -v
       - run: python scripts/package.py
-      - run: python -m zipfile -t dist/asset_contracts-*.zip
+      - run: python -m zipfile -t dist/3dLint-*.zip

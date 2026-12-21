@@ -11,10 +11,10 @@ def build():
     import sys
 
     sys.path.insert(0, str(ROOT))
-    from asset_contracts.core import VERSION
+    from lint3d.core import VERSION
 
-    name = "asset_contracts"
-    dest = ROOT / "dist" / f"{name}-{VERSION}.zip"
+    name = "lint3d"
+    dest = ROOT / "dist" / f"3dLint-{VERSION}.zip"
     dest.parent.mkdir(exist_ok=True)
     with ZipFile(dest, "w") as archive:
         for source in [*sorted((ROOT / name).glob("*.py")), ROOT / "LICENSE", ROOT / "README.md"]:

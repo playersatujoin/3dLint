@@ -9,22 +9,22 @@ Most users should enable the release ZIP as described in [the README](../README.
 ```python
 import runpy
 
-installer = runpy.run_path("/absolute/path/to/blender-asset-contracts/scripts/install_startup.py")
+installer = runpy.run_path("/absolute/path/to/3dLint/scripts/install_startup.py")
 result = installer["install"]()
 ```
 
 The installer copies the package and license to the current Blender version's user scripts/startup folder and registers it immediately. It refuses to overwrite an existing installation. No preference save is required. This copy stays independent of subsequent changes to the checkout. Choose only one installation method.
 
-To remove a startup installation, quit Blender, remove only the installed `asset_contracts` directory from the returned startup location and restart. For a normal add-on, disable and remove the add-on through Preferences. Neither method strips contracts from .blend files. For updates, replace the previous installation and verify the new version. Factory startup, a new Blender version and other user profiles may need separate setup.
+To remove a startup installation, quit Blender, remove only the installed `lint3d` directory from the returned startup location and restart. For a normal add-on, disable and remove the add-on through Preferences. Neither method strips contracts from .blend files. For updates, replace the previous installation and verify the new version. Factory startup, a new Blender version and other user profiles may need separate setup.
 
 ## First scan and live review
 
-The interactive add-on automatically scans the scene on activation and after loading a file. Use `bpy.ops.asset_contracts.check(scene_wide=True)` to queue a new interactive scan. Poll `ac.latest()` across separate MCP calls. Allow Blender's main loop to run between calls. A nonempty `pending` or `progress` value means the last displayed results may be stale. After incremental updates, use `updated` to see the refreshed scope. Use a new full scan for coverage statistics.
+The interactive add-on automatically scans the scene on activation and after loading a file. Use `bpy.ops.lint3d.check(scene_wide=True)` to queue a new interactive scan. Poll `ac.latest()` across separate MCP calls. Allow Blender's main loop to run between calls. A nonempty `pending` or `progress` value means the last displayed results may be stale. After incremental updates, use `updated` to see the refreshed scope. Use a new full scan for coverage statistics.
 
 For a synchronous whole-scene audit in a background copy, use the following.
 
 ```python
-import asset_contracts as ac
+import lint3d as ac
 
 ac.register()
 audit = ac.validate()
@@ -47,8 +47,8 @@ These checks work on meshes without metadata. `NO_CONTRACT` records missing beha
 ```python
 import sys
 
-sys.path.insert(0, "/absolute/path/to/blender-asset-contracts")
-import asset_contracts as ac
+sys.path.insert(0, "/absolute/path/to/3dLint")
+import lint3d as ac
 
 ac.register()
 ```
@@ -59,7 +59,7 @@ Registering the same loaded module twice is safe. Avoid loading two installation
 
 ```python
 import bpy
-import asset_contracts as ac
+import lint3d as ac
 
 objects = [bpy.context.active_object] if bpy.context.active_object else []
 baseline = ac.validate(objects, motion=True)

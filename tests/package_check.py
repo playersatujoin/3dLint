@@ -16,19 +16,19 @@ if not bpy.app.background or bpy.data.filepath:
 root = Path(__file__).resolve().parents[1]
 from runpy import run_path  # noqa: E402
 
-version = run_path(str(root / "asset_contracts" / "core.py"))["VERSION"]
-archive = root / "dist" / f"asset_contracts-{version}.zip"
+version = run_path(str(root / "lint3d" / "core.py"))["VERSION"]
+archive = root / "dist" / f"3dLint-{version}.zip"
 with tempfile.TemporaryDirectory() as dest:
     with zipfile.ZipFile(archive) as package:
         package.extractall(dest)
     sys.path.insert(0, dest)
     try:
-        mod = addon_utils.enable("asset_contracts", default_set=False)
+        mod = addon_utils.enable("lint3d", default_set=False)
         assert mod and Path(mod.__file__).resolve().is_relative_to(Path(dest).resolve())
         assert mod.addon.AC_PT_main.is_registered
         result = mod.validate()
         assert result["issues"][0]["code"] == "NO_CONTRACT"
-        addon_utils.disable("asset_contracts", default_set=False)
+        addon_utils.disable("lint3d", default_set=False)
         assert mod.addon.on_change not in bpy.app.handlers.depsgraph_update_post
         print(
             "RESULT",

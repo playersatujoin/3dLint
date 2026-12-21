@@ -6,7 +6,7 @@ import math
 from collections import Counter, defaultdict
 
 KEY = "asset_contract"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 LEVELS = ("ERROR", "UNTESTED", "WARNING", "INFO")
 PROFILES = (
     "character",

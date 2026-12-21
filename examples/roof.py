@@ -6,7 +6,7 @@ import json
 import bmesh
 import bpy
 
-import asset_contracts as ac
+import lint3d as ac
 
 
 def block(name, size, z):

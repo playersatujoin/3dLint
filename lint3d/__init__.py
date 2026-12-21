@@ -6,12 +6,12 @@ from .core import KEY, diff, parse
 __all__ = ["KEY", "define", "diff", "latest", "parse", "register", "snap", "unregister", "validate"]
 
 bl_info = {
-    "name": "Asset Contracts",
-    "author": "Asset Contracts contributors",
-    "version": (0, 2, 0),
+    "name": "3dLint",
+    "author": "3dLint contributors",
+    "version": (0, 3, 0),
     "blender": (5, 3, 0),
-    "location": "View3D > Sidebar > Contracts",
-    "description": "Check modular assets, snap typed sockets and inspect evaluated geometry",
+    "location": "View3D > Sidebar > 3dLint",
+    "description": "Find collisions and topology errors, review fit and test modular assemblies",
     "category": "Object",
 }
 

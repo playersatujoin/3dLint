@@ -1,21 +1,25 @@
-# Asset Contracts for Blender
+# 3dLint for Blender
 
-[![Contract tests](https://github.com/playersatujoin/blender-asset-contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/playersatujoin/blender-asset-contracts/actions/workflows/ci.yml)
+[![Contract tests](https://github.com/playersatujoin/3dLint/actions/workflows/ci.yml/badge.svg)](https://github.com/playersatujoin/3dLint/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Scan the scene for collisions without tagging a single mesh.** Asset Contracts inspects neighbors and disconnected parts inside large joined meshes, then puts the findings in Blender. Add explicit rules when you know how the parts should fit.
+**Scan the scene for collisions without tagging a single mesh.** 3dLint inspects neighbors and disconnected parts inside large joined meshes, then puts the findings in Blender. Add explicit rules when you know how the parts should fit.
 
-A roof can require a seat on a wall, a helmet can specify a head shape and an equipment layer, and a drawer can require 30 cm of unobstructed travel. Asset Contracts checks those expectations against Blender's evaluated scene and returns findings to artists and automation.
+A roof can require a seat on a wall, a helmet can specify a head shape and an equipment layer, and a drawer can require 30 cm of unobstructed travel. 3dLint checks those expectations against Blender's evaluated scene and returns findings to artists and automation.
 
-[Download the add-on](https://github.com/playersatujoin/blender-asset-contracts/releases/latest) · [Contract reference](docs/CONTRACTS.md) · [MCP guide](docs/MCP.md) · [Roadmap](docs/ROADMAP.md)
+[Download the add-on](https://github.com/playersatujoin/3dLint/releases/latest) · [Contract reference](docs/CONTRACTS.md) · [MCP guide](docs/MCP.md) · [Roadmap](docs/ROADMAP.md)
 
-**v0.2.0 is an early release, tested on Blender 5.3.0 with Linux.** It uses Python, Blender's built-in math utilities and bundled NumPy. There is no separate server, account, telemetry or network dependency. The type-safety analogy refers to explicit compatibility rules and diagnostics. Geometry and movement are checked at runtime.
+**v0.3.0 is an early release, tested on Blender 5.3.0 with Linux.** It uses Python, Blender's built-in math utilities and bundled NumPy. There is no separate server, account, telemetry or network dependency. The type-safety analogy refers to explicit compatibility rules and diagnostics. Geometry and movement are checked at runtime.
+
+### Upgrading from Asset Contracts
+
+3dLint is the new name for this project. The Blender panel, on-screen summary, repository and release package now use **3dLint**. Disable the earlier add-on or remove its startup installation before enabling this version. Existing `asset_contract` properties and version 1 JSON remain readable. Python integrations should use `import lint3d as ac` and `bpy.ops.lint3d`. Python module identifiers must start with a letter or underscore.
 
 ## Try it in five minutes
 
-1. Download `asset_contracts-0.2.0.zip` from the release. Choose the add-on ZIP from the release assets.
-2. In Blender, open **Edit → Preferences → Add-ons → Install from Disk**. Select the ZIP and enable **Asset Contracts**. Keep only one installation active.
-3. In Object Mode, wait for the initial scene scan. The on-screen summary shows progress. Press **N → Contracts** to review the results. **Scan All** starts a fresh scan.
+1. Download `3dLint-0.3.0.zip` from the release. Choose the add-on ZIP from the release assets.
+2. In Blender, open **Edit → Preferences → Add-ons → Install from Disk**. Select the ZIP and enable **3dLint**. Keep only one installation active.
+3. In Object Mode, wait for the initial scene scan. The on-screen summary shows progress. Press **N → 3dLint** to review the results. **Scan All** starts a fresh scan.
 4. Filter by **Between objects**, **Inside meshes**, or **Z-fighting risks**. Search for words from either object's name. **Select** selects the visible objects. **Locate** also centers the view on an approximate sample when the view is free. Repeat to cycle through examples. Leave camera view before locating.
 5. Move an object and let the check finish. Live updates replace findings involving affected objects and keep unrelated findings. Use **All findings** to include hidden geometry and untagged notices. **Copy JSON Report** includes the entire current report, independent of the search.
 
@@ -49,7 +53,7 @@ For example, given two existing mesh objects with centered origins, a 2.5 m high
 
 ```python
 import bpy
-import asset_contracts as ac
+import lint3d as ac
 
 wall = bpy.data.objects["Wall"]
 roof = bpy.data.objects["Roof"]
@@ -99,7 +103,7 @@ print(ac.diff(before, after))
 
 Lengths use meters and rotations use degrees. Local positions follow object scale. Run `ac.define` on new data or a merged copy of an existing contract. It replaces the full JSON value. Save the .blend normally to keep metadata.
 
-## What v0.2 checks
+## What v0.3 checks
 
 | Area | Checks available now |
 | --- | --- |

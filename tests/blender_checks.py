@@ -11,9 +11,9 @@ import bpy
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Run in a disposable background session only")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import asset_contracts as ac  # noqa: E402
-from asset_contracts import addon  # noqa: E402
+import lint3d as ac  # noqa: E402
 from examples.roof import block, demo  # noqa: E402
+from lint3d import addon  # noqa: E402
 
 
 def define(o, key, **kw):
@@ -319,8 +319,8 @@ class Checks(unittest.TestCase):
     def test_spatial_hierarchy(self):
         import numpy as np
 
-        from asset_contracts.collision import Boxes
-        from asset_contracts.spatial import Z_EPS
+        from lint3d.collision import Boxes
+        from lint3d.spatial import Z_EPS
 
         random = np.random.default_rng(245)
         for n, m in [(1, 1), (17, 3), (13, 91), (37, 37), (4, 5), (31, 1)]:
@@ -347,14 +347,14 @@ class Checks(unittest.TestCase):
         block("South post", (1, 1, 1), 10)
         block("South wall", (1, 1, 1), 10.3)
         bpy.context.view_layer.update()
-        bpy.ops.asset_contracts.check(scene_wide=True)
+        bpy.ops.lint3d.check(scene_wide=True)
         addon.flush()
         wm = bpy.context.window_manager
         wm.ac_filter = "BETWEEN"
         wm.ac_query = "North"
         indices = addon.filtered(wm, ac.latest())
         self.assertEqual(len(indices), 1)
-        bpy.ops.asset_contracts.select_issue(row_index=indices[0])
+        bpy.ops.lint3d.select_issue(row_index=indices[0])
         self.assertEqual(set(bpy.context.selected_objects), {a, b})
         a.location.x += 2.0
         bpy.context.view_layer.update()
