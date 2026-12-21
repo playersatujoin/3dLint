@@ -1,0 +1,71 @@
+[
+    {
+        "version": 1,
+        "id": "actor.rig",
+        "profile": "character",
+        "kind": "skeleton",
+        "body": "adult-A",
+        "max_bones": 180,
+        "sockets": [
+            {"name": "hair", "type": "scalp", "accepts": ["hair"], "bone": "Head"},
+            {"name": "headwear", "type": "head", "accepts": ["hat", "helmet"], "bone": "Head", "layer": 4},
+            {"name": "right-hand", "type": "grip", "accepts": ["tool"], "bone": "Hand.R"},
+            {"name": "shoe-L", "type": "shoe", "accepts": ["boot"], "bone": "Foot.L"},
+            {"name": "ear-L", "type": "stud", "accepts": ["earring"], "bone": "Head", "at": [-0.08, 0, 0.09]}
+        ]
+    },
+    {
+        "version": 1, "id": "actor.body", "profile": "character", "kind": "body",
+        "rig": "actor.rig", "bones": ["Head", "Spine"], "layer": 0,
+        "max_triangles": 60000, "uv": true, "material": true
+    },
+    {
+        "version": 1, "id": "actor.shirt", "profile": "equipment", "kind": "shirt",
+        "layer": 2, "rig": "actor.rig", "bones": ["Spine"],
+        "relations": [{"target": "actor.body", "rule": "avoid"}],
+        "frames": [1, 12, 24], "review": true
+    },
+    {
+        "version": 1, "id": "actor.hair", "profile": "equipment", "kind": "hair",
+        "body": "adult-A", "mount": {"host": "actor.rig", "socket": "hair", "type": "scalp"}
+    },
+    {
+        "version": 1, "id": "actor.helmet", "profile": "equipment", "kind": "helmet",
+        "body": "adult-A", "layer": 4,
+        "mount": {"host": "actor.rig", "socket": "headwear", "type": "head"},
+        "relations": [{"target": "actor.hair", "rule": "clearance", "distance": 0.002}]
+    },
+    {
+        "version": 1, "id": "actor.boot.L", "profile": "equipment", "kind": "boot",
+        "body": "adult-A", "mount": {"host": "actor.rig", "socket": "shoe-L", "type": "shoe"}
+    },
+    {
+        "version": 1, "id": "actor.stud.L", "profile": "equipment", "kind": "earring",
+        "body": "adult-A", "mount": {"host": "actor.rig", "socket": "ear-L", "type": "stud"}
+    },
+    {
+        "version": 1, "id": "house.frame", "profile": "building", "kind": "frame",
+        "sockets": [{"name": "left", "type": "pin", "accepts": ["door"], "motion": "hinge",
+                     "limits": [0, 100], "required": true}]
+    },
+    {
+        "version": 1, "id": "house.leaf", "profile": "building", "kind": "door",
+        "mount": {"host": "house.frame", "socket": "left", "type": "pin", "min_travel": 90},
+        "frames": [1, 5, 10, 15, 20, 25],
+        "relations": [{"target": "house.obstacle", "rule": "avoid"}]
+    },
+    {
+        "version": 1, "id": "house.obstacle", "profile": "prop", "kind": "bench"
+    },
+    {
+        "version": 1, "id": "desk.frame", "profile": "furniture", "kind": "desk",
+        "sockets": [{"name": "slider", "type": "runner", "accepts": ["drawer"],
+                     "motion": "rail", "rotation": [90, 0, 0], "limits": [0, 0.4]}]
+    },
+    {
+        "version": 1, "id": "desk.drawer", "profile": "furniture", "kind": "drawer",
+        "mount": {"host": "desk.frame", "socket": "slider", "type": "runner",
+                  "rotation": [90, 0, 0], "min_travel": 0.3},
+        "frames": [1, 6, 12, 18, 24]
+    }
+]

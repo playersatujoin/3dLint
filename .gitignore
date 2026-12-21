@@ -1,0 +1,7 @@
+*.blend*
+__pycache__/
+*.py[cod]
+dist/
+.venv/
+.ruff_cache/
+*.local.json

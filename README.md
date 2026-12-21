@@ -1,0 +1,139 @@
+# Asset Contracts for Blender
+
+[![Contract tests](https://github.com/playersatujoin/blender-asset-contracts/actions/workflows/ci.yml/badge.svg)](https://github.com/playersatujoin/blender-asset-contracts/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
+**Catch assembly mistakes while you model.** A roof can require a seat on a wall, a helmet can specify a head shape and an equipment layer, and a drawer can require 30 cm of unobstructed travel. Asset Contracts checks those expectations against Blender's evaluated scene and returns findings to artists and automation.
+
+[Download the add-on](https://github.com/playersatujoin/blender-asset-contracts/releases/latest) · [Contract reference](docs/CONTRACTS.md) · [MCP guide](docs/MCP.md) · [Roadmap](docs/ROADMAP.md)
+
+**v0.1.0 is an early release, tested on Blender 5.3.0 with Linux.** It uses Python, Blender's built-in math utilities and bundled NumPy. There is no separate server, account, telemetry or network dependency. The type-safety analogy refers to explicit compatibility rules and diagnostics. Geometry and movement are checked at runtime.
+
+## Try it in five minutes
+
+1. Download `asset_contracts-0.1.0.zip` from the release. Choose the add-on ZIP rather than GitHub's source archive.
+2. In Blender, open **Edit → Preferences → Add-ons → Install from Disk**. Select the ZIP and enable **Asset Contracts**. Keep only one installation active.
+3. In the 3D View, press **N** and open **Contracts**. Select a mesh and click **Selection**. A mesh without a contract receives basic geometry checks and a `NO_CONTRACT` finding.
+4. Choose **Add Contract** on a disposable object to store a basic ID and kind. The active object's **Object Properties → Custom Properties → asset_contract** holds the JSON. Use the Python API below for larger contracts.
+5. Move or edit the object, then return to Object Mode. The panel refreshes after a quiet interval. Click an issue to select its object or use **Copy JSON Report** for every finding.
+
+The panel also has **Scene** for all scene meshes and tagged objects, **Sample Motion · Selection** for designated frames and **Snap to Socket** for a one-time alignment. Live checks never snap, save files, weld vertices or rewrite contracts. Adding a contract and snapping are explicit edits.
+
+### First example — a floating roof
+
+Use a **disposable** scene with unit scale 1. Open [examples/roof.py](examples/roof.py) in Blender's Text Editor and run it once. It creates two test blocks and leaves your other objects alone. Select **AC Demo · Roof**, click **Selection**, then **Snap to Socket**.
+
+| Check | Before snapping | After snapping |
+| --- | --- | --- |
+| Position relative to the wall socket | 12 mm high | Within 1 mm |
+| Support contact | Missing | Present |
+| Report on the two blocks | `ALIGNMENT` and `GAP` | `PASS` |
+
+Move the wall sideways. Checking the wall also checks the roof because the roof references it. The relationship describes the fit. For continuous following, build the appropriate parent, bone binding or Blender constraint separately.
+
+## How a contract works
+
+An asset has a unique ID, a kind and optional rules. A **socket** is a local coordinate frame on a host, with a type and a list of accepted kinds. A **mount** describes where the guest connects. A **relation** explains how two surfaces should interact. Use stable IDs even if display names change.
+
+For example, given two existing mesh objects with centered origins, a 2.5 m high wall and a 0.1 m thick roof, run the following in Blender's Python environment.
+
+```python
+import bpy
+import asset_contracts as ac
+
+wall = bpy.data.objects["Wall"]
+roof = bpy.data.objects["Roof"]
+
+ac.define(
+    wall,
+    {
+        "version": 1,
+        "id": "hall.wall",
+        "kind": "wall",
+        "profile": "building",
+        "sockets": [
+            {
+                "name": "top",
+                "type": "seat",
+                "accepts": ["roof"],
+                "at": [0, 0, 1.25],
+                "required": True,
+            }
+        ],
+    },
+)
+ac.define(
+    roof,
+    {
+        "version": 1,
+        "id": "hall.roof",
+        "kind": "roof",
+        "profile": "building",
+        "mount": {
+            "host": "hall.wall",
+            "socket": "top",
+            "type": "seat",
+            "at": [0, 0, -0.05],
+            "tolerance": 0.001,
+        },
+        "relations": [{"target": "hall.wall", "rule": "support", "distance": 0.001}],
+    },
+)
+
+before = ac.validate([roof])
+print(before["status"], before["issues"])
+# Optional, explicit transform edit on this example's free-standing roof
+after = ac.snap(roof)
+print(ac.diff(before, after))
+```
+
+Lengths use meters and rotations use degrees. Local positions follow object scale. Run `ac.define` on new data or a merged copy of an existing contract. It replaces the full JSON value. Save the .blend normally to keep metadata.
+
+## What v0.1 checks
+
+| Area | Checks available now |
+| --- | --- |
+| Geometry | Empty faces, isolated or coincident vertices, duplicate triangles, short edges, open boundaries when requested, non-manifold edges, winding and signed volume |
+| Relationships | Unique IDs, missing dependencies, mount cycles, allowed kinds, socket type, occupancy, body variants and equipment layer |
+| Space | Surface crossings, coplanar overlap risk, contact, +Z support, minimum clearance, sampled containment and explicit exemptions |
+| Motion | Rigid fit, local-Z hinges and rails, joint limits, minimum sampled travel, collision rules at chosen frames and frame restoration |
+| Characters | Pose-bone sockets, active armature binding, required deform bones and groups with positive weights |
+| Production | Optional unit scale, UV area, material assignment and caps on triangles, material slots, bones and image dimensions |
+| Automation | Debounced change checks, dependency expansion, structured JSON, before/after comparisons and explicit snap with rollback on new blocking findings |
+
+Find adaptable contracts for hair, a helmet, shirt, boot, earring, doorway and drawer in [examples/blueprints.json](examples/blueprints.json). These describe intended relationships. Substitute actual IDs, dimensions, bone names, limits and frames from your project.
+
+## Read a report
+
+| Status | Meaning |
+| --- | --- |
+| `ERROR` | At least one rule failed. Locate the asset and fix the cause. |
+| `UNTESTED` | A check needs more data, a different scope, a motion run, human review or a smaller test case. |
+| `WARNING` | A finding needs judgment. Coincident positions may be intentional seams. |
+| `INFO` | Supplemental information, reserved for non-blocking diagnostics. |
+| `PASS` | The rules evaluated in this scope passed. |
+
+The worst status wins. Check the counts too. For example, an error can coexist with untested work. An empty selection cannot pass. A live report covers the latest affected group and may be pending. Use an explicit run to decide whether a revision is ready.
+
+### Important limits
+
+- Specify `relations` or a shared `assembly` to check objects against each other. The framework cannot infer every intended contact. A bare ID and kind only enable the basic checks.
+- Exact duplicate triangles are detected within a mesh. Near-coplanar overlap checks compare separate meshes in declared pairs. A Z-fighting finding indicates geometric risk, independent of the camera or renderer.
+- Complex surfaces, open shells, tiny features, very large coordinates and discrete sampling have limits. Use low-resolution helper meshes for dense assemblies. See [test boundaries](docs/CONTRACTS.md#limits).
+- A support check tests geometric placement. A motion check examines specified poses. Review the actual design, render from several angles, and test gameplay, path clearance and interaction in the target engine.
+- The add-on leaves saving and exporting available even when a check fails. A build process can enforce its own policy using [the MCP workflow](docs/MCP.md).
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 scripts/package.py
+```
+
+The first command runs portable schema, example and regression tests. The second builds a reproducible add-on ZIP in `dist/`. GitHub Actions runs the portable tests and verifies the ZIP. The Blender suite runs separately in a disposable background Blender via MCP as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits and license
+
+Conceptual references include [fake-bpy-module](https://github.com/nutti/fake-bpy-module) for editor assistance, [Poly Haven HAT](https://github.com/Poly-Haven/HAT) for asset quality checks and [STUKACH](https://github.com/abyrvalg379/STUKACH) for interactive diagnostics. This implementation is independent and does not require those projects.
+
+The source is available under [GNU GPL v3.0 or later](LICENSE). Contributions, reproducible bug reports and small test fixtures are welcome.
