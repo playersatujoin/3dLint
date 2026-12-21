@@ -14,7 +14,10 @@ if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Use factory startup in a background process")
 
 root = Path(__file__).resolve().parents[1]
-(archive,) = sorted((root / "dist").glob("asset_contracts-*.zip"))
+from runpy import run_path  # noqa: E402
+
+version = run_path(str(root / "asset_contracts" / "core.py"))["VERSION"]
+archive = root / "dist" / f"asset_contracts-{version}.zip"
 with tempfile.TemporaryDirectory() as dest:
     with zipfile.ZipFile(archive) as package:
         package.extractall(dest)

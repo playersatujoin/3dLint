@@ -35,8 +35,6 @@ def inspect(obj, graph, unit, c, add, live):
     if not nv or not nf:
         add("ERROR", "EMPTY_MESH", "No usable faces")
         return None
-    if live and (nv > 100000 or len(mesh.loops) > 450000):
-        raise Incomplete("Large mesh deferred to explicit validation")
     xyz = array(mesh.vertices, "co", 3, np.float32).astype(np.float64)
     matrix = np.array(ev.matrix_world)
     xyz = (xyz @ matrix[:3, :3].T + matrix[:3, 3]) * unit

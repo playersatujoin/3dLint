@@ -9,6 +9,7 @@ from time import monotonic
 import bpy
 from mathutils import Euler, Matrix, Vector
 
+from .collision import scan
 from .core import KEY, closure, issue, parse, report
 from .geometry import inspect
 from .spatial import Incomplete, check_pair
@@ -107,11 +108,20 @@ def compatible(c, other, socket):
 
 
 def validate_once(objects=None, *, live=False, sampled=False):
+    generator = validate_steps(objects, live=live, sampled=sampled)
+    while True:
+        try:
+            next(generator)
+        except StopIteration as end:
+            return end.value
+
+
+def validate_steps(objects=None, *, live=False, sampled=False):
     scene = bpy.context.scene
     graph = bpy.context.evaluated_depsgraph_get()
     unit = unit_size(scene)
     start = monotonic()
-    deadline = start + (0.16 if live else 12.0)
+    evaluated = {}
     records = scope(scene, objects)
     issues = []
     members = defaultdict(list)
@@ -133,16 +143,15 @@ def validate_once(objects=None, *, live=False, sampled=False):
     surfaces = {}
     positions = {}
     parents = {}
-    for o, (c, err) in records.items():
+    for progress, (o, (c, err)) in enumerate(records.items(), 1):
+        yield ("Geometry", progress, len(records))
         key = ids[o]
         if len(members[key]) > 1:
             emit(o, "ERROR", "DUPLICATE_ID", "Each object needs a unique contract ID")
         if err:
             emit(o, "ERROR", "INVALID_CONTRACT", err)
         elif not c:
-            emit(
-                o, "UNTESTED", "NO_CONTRACT", "Geometry only. Define the asset's intended behavior"
-            )
+            emit(o, "UNTESTED", "NO_CONTRACT", "Automatic checks only. No declared behavior.")
         if c.get("review"):
             emit(
                 o,
@@ -171,11 +180,10 @@ def validate_once(objects=None, *, live=False, sampled=False):
         if "max_bones" in c and o.type != "ARMATURE":
             emit(o, "ERROR", "TYPE", "Bone budget requires an armature")
         try:
-            if live and monotonic() > deadline:
-                raise Incomplete("Live time budget reached. Run explicit validation")
             surface = inspect(o, graph, unit, c, lambda *a, obj=o, **kw: emit(obj, *a, **kw), live)
             if surface:
                 surfaces[key] = surface
+                evaluated[o] = surface
         except Incomplete as exc:
             emit(o, "UNTESTED", "GEOMETRY", str(exc))
         except Exception as exc:
@@ -341,12 +349,16 @@ def validate_once(objects=None, *, live=False, sampled=False):
             continue
         for a, b in combinations(sorted(keys), 2):
             pairs.setdefault((a, b), (a, b, "avoid", 0.0))
+    stats = yield from scan(scene, graph, unit, evaluated, ids, pairs, emit)
+    deadline = monotonic() + 12.0
     for a, b, rule, distance in pairs.values():
         if rule == "allow":
             continue
         try:
             if a not in surfaces or b not in surfaces:
                 raise Incomplete("Relation requires two evaluated meshes")
+            if rule == "avoid":
+                continue
             for code, msg, detail in check_pair(surfaces[a], surfaces[b], rule, distance, deadline):
                 emit(by_id[a], "ERROR", code, msg, target=b, rule=rule, **detail)
         except Incomplete as exc:
@@ -359,6 +371,7 @@ def validate_once(objects=None, *, live=False, sampled=False):
         frame=scene.frame_current,
         live=live,
         positions=positions,
+        collision=stats,
         seconds=round(monotonic() - start, 4),
     )
 

@@ -8,12 +8,17 @@ This document separates working capabilities from proposed work. Later stages ar
 - Evaluated topology and production checks, spatial rules, typed sockets, one-time snap, hinges, rails, frame sampling and basic rig checks.
 - A Blender panel, automatic change checks, explicit MCP validation, JSON diagnostics, issue comparisons and a reproducible add-on build.
 
-## Stage 2 — authoring and placement
+## Stage 2a — released in v0.2
+
+- Automatic scene scans, checks within joined meshes and across objects, spatial indexing, same-facing overlap detection and sampled containment.
+- On-screen progress and totals, searchable results, object-pair selection, location markers and incremental updates.
+
+## Stage 2b — authoring and placement
 
 - Visual contract editor, named presets per asset category and socket placement helpers.
 - Candidate ranking for compatible point, surface, edge, grid, bone and curve placements with reversible previews.
-- More scalable collision proxies, multiple attachment frames, spatial indexing, local tolerances and continuous motion checks.
-- Mesh self-intersection, near-coincident internal faces, island overlap, UV padding, stretch and density checks.
+- More scalable collision proxies, multiple attachment frames, local tolerances and continuous motion checks.
+- Edge and vertex degeneracies, island overlap, UV padding, stretch and density checks.
 
 ## Stage 3 — character and equipment workflows
 

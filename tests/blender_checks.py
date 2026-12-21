@@ -152,7 +152,8 @@ class Checks(unittest.TestCase):
         self.assertIn("MISSING_DEPENDENCY", codes(ac.latest()))
 
     def moving_pair(self, mode, limit, required):
-        host = block("Frame", (1, 1, 1), 0)
+        host = bpy.data.objects.new("Frame", None)
+        bpy.context.collection.objects.link(host)
         obj = block("Travel", (1, 1, 1), 0)
         define(
             host,
@@ -247,6 +248,125 @@ class Checks(unittest.TestCase):
         self.assertIn("WEIGHTS", codes(ac.validate([clip])))
         group.add(list(range(8)), 1.0, "REPLACE")
         self.clean(ac.snap(clip))
+
+    def test_untagged_and_nearby(self):
+        a = block("Column", (0.55, 0.61, 2.5), 1.25)
+        b = block("Arcade", (0.46, 0.43, 1.9), 1.45)
+        b.location.x = 0.31
+        b.rotation_euler.z = 0.15
+        unrelated = block("Other", (1, 1, 1), 20)
+        for selection in (None, [a], [b]):
+            r = ac.validate(selection)
+            hits = [i for i in r["issues"] if i["code"] == "INTERSECTION"]
+            self.assertEqual(len(hits), 1, r)
+            self.assertEqual({hits[0]["object"], hits[0]["target_object"]}, {a.name, b.name})
+            self.assertTrue(hits[0]["examples"][0]["triangles"])
+            self.assertEqual(hits[0]["count"], 1)
+            self.assertTrue(hits[0]["automatic"])
+        self.assertNotIn("INTERSECTION", codes(ac.validate([unrelated])))
+        self.assertNotIn(ac.KEY, a)
+
+    def test_inside_and_touch_untagged(self):
+        block("Shell", (2, 2, 2), 0)
+        b = block("Inner", (0.1, 0.1, 0.1), 0)
+        self.assertIn("INTERSECTION", codes(ac.validate([b])))
+        b.location.z = 1.05
+        self.assertEqual(codes(ac.validate([b])), {"NO_CONTRACT"})
+        b.location.z = 1.04
+        self.assertIn("INTERSECTION", codes(ac.validate([b])))
+
+    def test_tiled_large_mesh(self):
+        import bmesh
+        from mathutils import Matrix
+
+        def joined(name, offset, delta):
+            bm = bmesh.new()
+            for i in range(450):
+                x = offset + 3 * i
+                if i == 449:
+                    x -= delta
+                bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((x, 0, 0)))
+            mesh = bpy.data.meshes.new(name)
+            bm.to_mesh(mesh)
+            bm.free()
+            ob = bpy.data.objects.new(name, mesh)
+            bpy.context.collection.objects.link(ob)
+            return ob
+
+        a = joined("Arcade", 0, 2.6)
+        b = joined("Canopy", 1.5, 3.5)
+        r = ac.validate()
+        self.assertGreater(len(a.data.loop_triangles) * len(b.data.loop_triangles), 25000000)
+        self.assertEqual(r["collision"]["components"], 900)
+        self.assertEqual(r["collision"]["incomplete"], 0, r)
+        hits = [d for d in r["issues"] if d["code"] == "INTERSECTION"]
+        self.assertEqual({d["internal"] for d in hits}, {True, False}, r)
+        define(a, "a", assembly="set")
+        define(b, "b", assembly="set")
+        self.assertTrue(
+            any(d["level"] == "ERROR" and not d.get("internal") for d in ac.validate()["issues"])
+        )
+
+    def test_overlay_automatic(self):
+        for _ in range(2):
+            bpy.ops.mesh.primitive_plane_add(size=1)
+        b = bpy.context.object
+        b.location.z = 0.00005
+        self.assertIn("Z_FIGHTING", codes(ac.validate([b])))
+        b.location.x = 1
+        self.assertEqual(codes(ac.validate()), {"NO_CONTRACT"})
+
+    def test_spatial_hierarchy(self):
+        import numpy as np
+
+        from asset_contracts.collision import Boxes
+        from asset_contracts.spatial import Z_EPS
+
+        random = np.random.default_rng(245)
+        for n, m in [(1, 1), (17, 3), (13, 91), (37, 37), (4, 5), (31, 1)]:
+            a = random.random((n, 3))
+            b = random.random((m, 3))
+            ta = Boxes(a, a + 0.2)
+            for other, tb in ((b, Boxes(b, b + 0.2)), (a, ta)):
+                pairs = {
+                    (int(i), int(j)) if ta is not tb else tuple(sorted((i, j)))
+                    for x, y in ta.overlaps(tb)
+                    for i, j in zip(x, y, strict=True)
+                }
+                want = {
+                    (i, j)
+                    for i in range(n)
+                    for j in range(len(other))
+                    if (ta is not tb or i < j) and np.all(np.abs(a[i] - other[j]) <= 0.2 + Z_EPS)
+                }
+                self.assertEqual(pairs, want)
+
+    def test_scan_all_invalidation_and_panel(self):
+        a = block("North post", (1, 1, 1), 0)
+        b = block("North wall", (1, 1, 1), 0.3)
+        block("South post", (1, 1, 1), 10)
+        block("South wall", (1, 1, 1), 10.3)
+        bpy.context.view_layer.update()
+        bpy.ops.asset_contracts.check(scene_wide=True)
+        addon.flush()
+        wm = bpy.context.window_manager
+        wm.ac_filter = "BETWEEN"
+        wm.ac_query = "North"
+        indices = addon.filtered(wm, ac.latest())
+        self.assertEqual(len(indices), 1)
+        bpy.ops.asset_contracts.select_issue(row_index=indices[0])
+        self.assertEqual(set(bpy.context.selected_objects), {a, b})
+        a.location.x += 2.0
+        bpy.context.view_layer.update()
+        addon._due = 0
+        addon.flush()
+        after = ac.latest()
+        self.assertEqual(len(after["assets"]), 4)
+        self.assertEqual(addon.filtered(wm, after), [], after)
+        wm.ac_query = "South"
+        self.assertEqual(len(addon.filtered(wm, after)), 1)
+        wm.ac_query = ""
+        wm.ac_filter = "REVIEW"
 
     def test_unknown_and_empty(self):
         self.assertIn("EMPTY_SCOPE", codes(ac.validate()))

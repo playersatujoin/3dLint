@@ -17,6 +17,23 @@ The installer copies the package and license to the current Blender version's us
 
 To remove a startup installation, quit Blender, remove only the installed `asset_contracts` directory from the returned startup location and restart. For a normal add-on, disable and remove the add-on through Preferences. Neither method strips contracts from .blend files. For updates, replace the previous installation and verify the new version. Factory startup, a new Blender version and other user profiles may need separate setup.
 
+## First scan and live review
+
+The interactive add-on automatically scans the scene on activation and after loading a file. Use `bpy.ops.asset_contracts.check(scene_wide=True)` to queue a new interactive scan. Poll `ac.latest()` across separate MCP calls. Allow Blender's main loop to run between calls. A nonempty `pending` or `progress` value means the last displayed results may be stale. After incremental updates, use `updated` to see the refreshed scope. Use a new full scan for coverage statistics.
+
+For a synchronous whole-scene audit in a background copy, use the following.
+
+```python
+import asset_contracts as ac
+
+ac.register()
+audit = ac.validate()
+crossings = [item for item in audit["issues"] if item["code"] == "INTERSECTION"]
+result = {"coverage": audit["collision"], "groups": len(crossings), "first": crossings[:1]}
+```
+
+These checks work on meshes without metadata. `NO_CONTRACT` records missing behavioral specifications separately. For automated quality gates, distinguish inferred geometric warnings from explicit policy errors, incomplete checks and missing rules.
+
 ## Every modeling session
 
 1. Confirm the active file, unsaved edits and object scope through the live bridge. Preserve the user's selection, view and timeline. Save a versioned backup before destructive work.
@@ -66,7 +83,7 @@ Keep both runs in the same motion mode when comparing a revision. Use a similarl
 | --- | --- |
 | `ac.parse(value)` | Validate a dictionary or JSON string without touching Blender. Raises on malformed input. |
 | `ac.define(obj, value)` | Validate then replace the object's complete contract. Tags the object for update. |
-| `ac.validate([obj])` | Check the object and its connected dependencies. Use no argument for all tagged objects and meshes in the active scene. |
+| `ac.validate([obj])` | Check the object and its connected dependencies, including automatic checks against nearby meshes. Use no argument for all tagged objects and meshes in the active scene. |
 | `ac.validate([obj], motion=True)` | Also evaluate the union of specified frames. Restores frame and subframe in a finally block. Animation evaluation can run other Blender handlers. |
 | `ac.latest()` | Return the most recent panel report with pending object names, or None before any activity. A pending-only result has no status. |
 | `ac.diff(a, b)` | Compare finding identities by asset, code, target, frame, socket and level. Measurement changes alone need direct comparison. |

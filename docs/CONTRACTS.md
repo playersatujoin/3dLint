@@ -21,7 +21,7 @@ A contract is one JSON object in the Blender object custom property `asset_contr
 
 All strings must be nonblank and at most 256 characters. JSON inputs are limited to 100,000 characters. Keep IDs stable when changing display names. When duplicating a module, assign fresh IDs and update internal references.
 
-Selection checks follow references in both directions, including rig bindings and assembly peers. This covers siblings competing for a socket. A host's removal can therefore invalidate the guest. Missing or ambiguous IDs fail. Unrelated objects are outside selection scope. Excluded objects may require enabling their collection for evaluation.
+Selection checks follow references in both directions, including rig bindings and assembly peers. This covers siblings competing for a socket. The automatic collision pass also checks nearby unselected meshes. Only selected objects and declared dependencies receive full standalone topology checks. A host's removal can therefore invalidate the guest. Missing or ambiguous IDs fail. Excluded objects may require enabling their collection for evaluation.
 
 ## Local frames
 
@@ -54,7 +54,7 @@ A snap moves an eligible, local, unparented, unanimated guest to the rest frame.
 
 ## Spatial policy
 
-Each relation requires one `target` ID and one `rule`. Declare a pair only once, on the subject. Explicit relations override the default assembly check. A mount alone describes alignment and does not imply a surface test.
+Each relation requires one `target` ID and one `rule`. Declare a pair only once, on the subject. Explicit relations override the default assembly check. Mounts do not suppress automatic collision checks. Use explicit contact rules to constrain or permit a specific interaction.
 
 | Rule | Contract |
 | --- | --- |
@@ -100,8 +100,29 @@ A report includes `schema`, `version`, `assets`, `status`, `counts`, `issues`, `
 }
 ```
 
+## Automatic collision discovery
+
+The initial scan runs on enable and after file loads in interactive Blender. In a background process call `validate()` directly. Full validation reads evaluated mesh positions in world meters. It uses a hierarchy of bounding boxes to find candidates, labels triangle components by connectivity, and tests triangle pairs in bounded batches. Disjoint parts in one mesh are included, along with nonadjacent triangles in a connected surface. The same search runs between the active scope and nearby scene meshes.
+
+The narrow phase checks whether two triangles straddle each other's planes and overlap along the intersection line. For same-facing near-coplanar triangles, it tests projected area on separating axes. A shared edge has no area. A closed component can also contain a smaller part without surface crossings. Sampled volume checks use oblique ray parity and a solid-angle fallback for ambiguous rays. Bounds overlap alone cannot create a finding.
+
+The automatic pass emits `INTERSECTION`, `Z_FIGHTING` or an incomplete volume diagnostic. An explicit `avoid` uses the same index with error severity. Other explicit relations take precedence for that pair. An isolated part and a whole joined mesh follow the same automatic rules.
+
+| JSON field | Interpretation |
+| --- | --- |
+| `collision.meshes`, `components`, `internal` | Meshes evaluated, connected triangle components indexed and internal checks completed in a fresh scan |
+| `collision.candidates`, `checked`, `overrides` | Inter-object bounds candidates, indexed pair checks completed and explicit policy overrides |
+| `collision.incomplete` | Inconclusive automatic groups or evaluation failures in the index. Also inspect all untested diagnostics. |
+| `automatic`, `internal`, `render_hidden` | Inferred rule, same-object check and render visibility flags on spatial findings |
+| `count`, `examples` | Component-pair count for this group and up to twelve example locations in world meters |
+| `parts`, `triangles`, `near_m` | Minimum evaluated vertex index per component, optional triangle indices, and approximate location of a witness. These IDs can change after topology edits. |
+
+Automatic violations are review warnings unless a declared policy requires an error. Crossings take priority over coplanar findings on the same component pair. A volume sample can replace a coplanar witness when both solids contain a shared interior point. Group counts do not measure severity or penetration depth.
+
 ## Limits
 
-Live checks wait about 350 ms after changes and defer during playback and rendering. They have a soft 160 ms budget per batch. Individual meshes above 100,000 vertices or 450,000 loops are deferred to explicit validation. Explicit spatial work has a soft 12-second budget per pose. Both modes cap assemblies at 100 meshes, overlapping broad-phase pairs at a triangle-count product of 25 million, and triangle candidates at 30,000 per object pair. Oversized or ambiguous tests return `UNTESTED`.
+Interactive work runs on Blender's main thread in timer slices. Large individual evaluations may take longer than a slice. Live checks wait for edits to settle and pause during playback, rendering and non-Object modes. A membership or contract change requests a fresh scan. Full scans include render-hidden meshes in the active view layer. Excluded objects, unrealized instances and non-mesh geometry may need separate evaluation. A changed selection is not equivalent to a full scan.
 
-Spatial checks use world-space bounds, triangle candidates, plane and edge tests, and two-ray parity samples for closed surfaces. Near-coplanar surfaces separated by up to 0.1 mm can trigger a Z-fighting risk. Broad-phase bounds are only a filter. Closed-solid checks sample vertices and triangle centers. Near-degenerate contacts, open shells, coincident edges, distant world coordinates and intersecting non-manifold geometry can produce inconclusive or inaccurate results. For dense clothing or architecture, use simple dedicated test volumes with their own contracts, verify their alignment and inspect the high-resolution surfaces separately.
+The automatic collision path and indexed `avoid` checks have no fixed triangle-product cutoff. Specialized distance and support policies retain their separate limits of 25 million possible triangle pairs, 30,000 candidates and a soft time budget of 12 seconds per pose. Explicit assemblies are limited to 100 meshes. Check incomplete results before approving a model.
+
+Crossing checks skip pairs with a common vertex index. Same-facing surfaces up to 0.1 mm apart can trigger a Z-fighting risk. An opposite-facing contact alone is treated as a seat. Exact duplicate corners within a mesh still have their own diagnostic. Edge-only intersections, thin surfaces, nesting, open shells, degenerate geometry and distant coordinates can be ambiguous. Discrete samples do not guarantee continuous collision coverage. Geometry checks cannot decide which penetrations are intentional or verify gameplay.

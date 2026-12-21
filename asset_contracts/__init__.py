@@ -8,7 +8,7 @@ __all__ = ["KEY", "define", "diff", "latest", "parse", "register", "snap", "unre
 bl_info = {
     "name": "Asset Contracts",
     "author": "Asset Contracts contributors",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (5, 3, 0),
     "location": "View3D > Sidebar > Contracts",
     "description": "Check modular assets, snap typed sockets and inspect evaluated geometry",
